@@ -46,22 +46,24 @@
    e são posicionadas em modo "cover", como o fundo. */
 (() => {
   // Ajustes do efeito "areia" (aprovados na simulação)
-  const RADIUS = 10;        // px de influência do cursor/dedo
-  const STRENGTH = 0.1;     // força do empurrão
+  const RADIUS = 28;        // px de influência do cursor/dedo numa tela de 1920 px de largura
+  const STRENGTH = 0.30;    // força do empurrão (mesma referência de 1920 px)
   const SPRING = 0.012;     // velocidade de volta à posição original
   const DAMPING = 0.86;     // atrito (menor = assenta mais rápido)
 
-  const IW = 2560, IH = 1440, OVER = 1.0;
+  const IW = 2560, IH = 1440, OVER = 1.0, REF_W = 1920;
   const fx = document.getElementById('fx'), ctx = fx.getContext('2d');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let STARS = [], N = 0, hx, hy, px, py, vx, vy, rad, al;
-  let W, H, dpr, running = false;
+  let W, H, dpr, radius = RADIUS, strength = STRENGTH, running = false;
   let mx = 0, my = 0, lmx = 0, lmy = 0, mvx = 0, mvy = 0, active = false, last = 0;
 
   function layout() {
     dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
     fx.width = W * dpr; fx.height = H * dpr;
     const s = Math.max(W / IW, H / IH) * OVER, ox = (W - IW * s) / 2, oy = (H - IH * s) / 2;
+    const k = s / (REF_W / IW);   // raio e força acompanham a escala das estrelas
+    radius = RADIUS * k; strength = STRENGTH * k;
     for (let i = 0; i < N; i++) {
       const st = STARS[i];
       hx[i] = px[i] = ox + st[0] * IW * s; hy[i] = py[i] = oy + st[1] * IH * s;
@@ -84,16 +86,16 @@
     const dt = Math.min(now - last, 50); last = now; const f = dt / 16.67;
     if (active) { mvx = mvx * .6 + (mx - lmx) * .4; mvy = mvy * .6 + (my - lmy) * .4; lmx = mx; lmy = my; }
     else { mvx *= .8; mvy *= .8; }
-    const sp = Math.hypot(mvx, mvy), R2 = RADIUS * RADIUS, damp = Math.pow(DAMPING, f);
+    const sp = Math.hypot(mvx, mvy), R2 = radius * radius, damp = Math.pow(DAMPING, f);
     let moving = active;
     for (let i = 0; i < N; i++) {
       let ax = (hx[i] - px[i]) * SPRING, ay = (hy[i] - py[i]) * SPRING;
       if (active) {
         const dx = px[i] - mx, dy = py[i] - my, d2 = dx * dx + dy * dy;
         if (d2 < R2) {
-          const d = Math.sqrt(d2) + .001, q = 1 - d / RADIUS, q2 = q * q, push = (1.6 + sp * .18) * q2 * STRENGTH;
-          ax += dx / d * push + mvx * .12 * q2 * STRENGTH;
-          ay += dy / d * push + mvy * .12 * q2 * STRENGTH;
+          const d = Math.sqrt(d2) + .001, q = 1 - d / radius, q2 = q * q, push = (1.6 + sp * .18) * q2 * strength;
+          ax += dx / d * push + mvx * .12 * q2 * strength;
+          ay += dy / d * push + mvy * .12 * q2 * strength;
         }
       }
       vx[i] = (vx[i] + ax * f) * damp; vy[i] = (vy[i] + ay * f) * damp;
