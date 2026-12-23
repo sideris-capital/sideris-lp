@@ -127,10 +127,15 @@
     layout();
   });
 
-  // Relógio no fuso e no formato do visitante
-  const df = new Intl.DateTimeFormat(undefined, {day: '2-digit', month: '2-digit', year: 'numeric'});
-  const tf = new Intl.DateTimeFormat(undefined, {hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false});
+  // Relógio no fuso do visitante. A ordem da data segue o local (pelo fuso), não o idioma do
+  // navegador: EUA e Filipinas = mês/dia; demais = dia/mês, ou o formato do navegador (ex.: ano/mês/dia)
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  const MONTH_FIRST = /^(US\/|America\/(New_York|Detroit|Kentucky\/|Louisville|Indiana\/|Indianapolis|Fort_Wayne|Chicago|Menominee|North_Dakota\/|Denver|Boise|Shiprock|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Metlakatla|Yakutat|Nome|Adak|Puerto_Rico|St_Thomas)|Pacific\/(Honolulu|Guam|Saipan|Pago_Pago)|Asia\/Manila)/;
+  const dateFmt = loc => new Intl.DateTimeFormat(loc, {day: '2-digit', month: '2-digit', year: 'numeric'});
+  const own = dateFmt(undefined);
+  const ownMonthFirst = own.formatToParts(new Date()).find(p => p.type !== 'literal').type === 'month';
+  const df = MONTH_FIRST.test(tz) ? dateFmt('en-US') : tz && ownMonthFirst ? dateFmt('en-GB') : own;
+  const tf = new Intl.DateTimeFormat(undefined, {hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false});
   const CITY = {Sao_Paulo: 'São Paulo', Bogota: 'Bogotá', Mexico_City: 'Ciudad de México', Asuncion: 'Asunción', Reykjavik: 'Reykjavík'};
   const zc = tz.split('/').pop();
   document.getElementById('cz').textContent = CITY[zc] || zc.replace(/_/g, ' ');
