@@ -1,0 +1,8 @@
+.DS_Store
+node_modules
+.vercel
+*.log
+referencia/
+dns-*.txt
+CLAUDE.md
+PROMPT-colar-no-Claude-Code.md
